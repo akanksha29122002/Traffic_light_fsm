@@ -1,0 +1,9 @@
+sim/
+*.vvp
+*.vcd
+*.fst
+*.lxt
+*.log
+*.out
+.DS_Store
+Thumbs.db

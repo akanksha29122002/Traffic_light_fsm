@@ -1,0 +1,34 @@
+name: Simulation CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+
+      - name: Compile RTL and testbench
+        run: |
+          mkdir -p sim
+          iverilog -o sim/traffic_sim rtl/traffic_light_fsm.v tb/tb_traffic_light_fsm.v
+
+      - name: Run simulation
+        run: vvp sim/traffic_sim
+
+      - name: Upload waveform artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: traffic-light-fsm-waves
+          path: tb/waves.vcd
+          if-no-files-found: warn
