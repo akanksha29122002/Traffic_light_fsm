@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Traffic Light FSM Visualizer</title>
+  <style>
+    :root {
+      --bg: #1a1a2e;
+      --panel: #20243a;
+      --panel-2: #111827;
+      --line: #384057;
+      --text: #f4f7fb;
+      --muted: #9aa7bd;
+      --red: #ff4d5a;
+      --yellow: #ffd166;
+      --green: #42d392;
+      --blue: #69a7ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .app {
+      width: min(1180px, calc(100vw - 28px));
+      margin: 0 auto;
+      padding: 24px 0 32px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: flex-end;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 3vw, 2.35rem);
+      font-weight: 760;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.5;
+    }
+
+    .badge {
+      border: 1px solid var(--line);
+      color: var(--muted);
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      white-space: nowrap;
+      background: #171b2d;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 0.95fr) minmax(300px, 1.05fr);
+      gap: 18px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+    }
+
+    .top-panel {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .traffic-wrap {
+      display: grid;
+      place-items: center;
+      gap: 12px;
+    }
+
+    .traffic-light {
+      width: 124px;
+      padding: 16px;
+      background: #07090f;
+      border: 1px solid #2c3448;
+      border-radius: 36px;
+      display: grid;
+      gap: 14px;
+      box-shadow: inset 0 0 24px rgba(255,255,255,0.05), 0 18px 44px rgba(0,0,0,0.28);
+    }
+
+    .lamp {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: #283044;
+      border: 6px solid #121622;
+      transition: background 220ms ease, box-shadow 220ms ease, opacity 220ms ease;
+      opacity: 0.42;
+    }
+
+    .lamp.red.active {
+      background: var(--red);
+      opacity: 1;
+      animation: pulse-red 1s ease-in-out infinite;
+    }
+
+    .lamp.yellow.active {
+      background: var(--yellow);
+      opacity: 1;
+      animation: pulse-yellow 1s ease-in-out infinite;
+    }
+
+    .lamp.green.active {
+      background: var(--green);
+      opacity: 1;
+      animation: pulse-green 1s ease-in-out infinite;
+    }
+
+    @keyframes pulse-red {
+      0%, 100% { box-shadow: 0 0 14px rgba(255,77,90,0.55); }
+      50% { box-shadow: 0 0 34px rgba(255,77,90,0.95); }
+    }
+
+    @keyframes pulse-yellow {
+      0%, 100% { box-shadow: 0 0 14px rgba(255,209,102,0.5); }
+      50% { box-shadow: 0 0 34px rgba(255,209,102,0.9); }
+    }
+
+    @keyframes pulse-green {
+      0%, 100% { box-shadow: 0 0 14px rgba(66,211,146,0.5); }
+      50% { box-shadow: 0 0 34px rgba(66,211,146,0.9); }
+    }
+
+    .state-name {
+      font-size: 1.6rem;
+      font-weight: 780;
+      text-align: center;
+    }
+
+    .timer {
+      color: var(--muted);
+      text-align: center;
+      min-height: 24px;
+    }
+
+    .controls {
+      display: grid;
+      gap: 12px;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: #151a2b;
+      color: var(--text);
+      border-radius: 6px;
+      padding: 10px 13px;
+      min-height: 40px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+
+    button:hover {
+      border-color: var(--blue);
+      background: #1a2136;
+    }
+
+    button:active { transform: translateY(1px); }
+
+    button.primary { background: #1f3b66; border-color: #35649e; }
+    button.danger.active { background: #612531; border-color: var(--red); }
+    button.walk.active { background: #55421f; border-color: var(--yellow); }
+
+    label {
+      display: grid;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--blue); }
+
+    .speed-labels {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .state-panel {
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--line);
+      padding: 10px 0;
+    }
+
+    .kv span:first-child { color: var(--muted); }
+    .kv span:last-child { font-weight: 760; text-align: right; }
+
+    .diagram {
+      margin-top: 18px;
+    }
+
+    .diagram svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .node circle {
+      fill: #202a44;
+      stroke: #69738f;
+      stroke-width: 2;
+      transition: fill 200ms ease, stroke 200ms ease, filter 200ms ease;
+    }
+
+    .node text {
+      fill: var(--text);
+      font-weight: 760;
+      font-size: 14px;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .node.active circle {
+      stroke: var(--blue);
+      fill: #263e67;
+      filter: drop-shadow(0 0 10px rgba(105,167,255,0.7));
+    }
+
+    .arrow {
+      stroke: #8792aa;
+      stroke-width: 2;
+      fill: none;
+      marker-end: url(#arrow);
+    }
+
+    .cond {
+      fill: var(--muted);
+      font-size: 12px;
+      text-anchor: middle;
+    }
+
+    .wave-panel {
+      margin-top: 18px;
+    }
+
+    .wave-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1rem;
+      letter-spacing: 0;
+    }
+
+    canvas {
+      width: 100%;
+      height: 250px;
+      display: block;
+      background: #0b1020;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    @media (max-width: 820px) {
+      header { align-items: flex-start; flex-direction: column; }
+      .grid { grid-template-columns: 1fr; }
+      .top-panel { grid-template-columns: 1fr; }
+      .traffic-light { width: 112px; }
+      .lamp { width: 78px; height: 78px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <h1>Traffic Light FSM Visualizer</h1>
+        <p class="subtitle">Cycle-accurate browser model of the Verilog Moore FSM with emergency priority, pedestrian extension, and live waveform sampling.</p>
+      </div>
+      <div class="badge">RED=00 · GREEN=01 · YELLOW=10</div>
+    </header>
+
+    <section class="grid">
+      <div class="panel top-panel">
+        <div class="traffic-wrap">
+          <div class="traffic-light" aria-label="traffic light">
+            <div id="redLamp" class="lamp red"></div>
+            <div id="yellowLamp" class="lamp yellow"></div>
+            <div id="greenLamp" class="lamp green"></div>
+          </div>
+          <div>
+            <div id="stateName" class="state-name">RED</div>
+            <div id="timerText" class="timer">4 cycles remaining</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="button-row">
+            <button id="runBtn" class="primary">Start</button>
+            <button id="stepBtn">Step</button>
+            <button id="resetBtn">Reset</button>
+          </div>
+          <div class="button-row">
+            <button id="emergencyBtn" class="danger">Emergency</button>
+            <button id="pedBtn" class="walk">Pedestrian</button>
+          </div>
+          <label>
+            Speed
+            <input id="speedSlider" type="range" min="0" max="2" value="1">
+            <div class="speed-labels"><span>Slow</span><span>Normal</span><span>Fast</span></div>
+          </label>
+        </div>
+      </div>
+
+      <aside class="panel state-panel">
+        <div class="kv"><span>Current State</span><span id="panelState">RED</span></div>
+        <div class="kv"><span>Cycle Count</span><span id="panelCycle">0</span></div>
+        <div class="kv"><span>Timer</span><span id="panelTimer">4 remaining</span></div>
+        <div class="kv"><span>Emergency</span><span id="panelEmergency">OFF</span></div>
+        <div class="kv"><span>Pedestrian</span><span id="panelPedestrian">Not Requested</span></div>
+      </aside>
+    </section>
+
+    <section class="diagram">
+      <svg viewBox="0 0 760 260" role="img" aria-label="FSM state diagram">
+        <defs>
+          <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#8792aa"></path>
+          </marker>
+        </defs>
+        <path class="arrow" d="M210 95 C300 35, 430 35, 520 95"></path>
+        <path class="arrow" d="M580 150 C570 225, 230 225, 185 150"></path>
+        <path class="arrow" d="M580 110 C640 80, 640 180, 580 150"></path>
+        <text class="cond" x="365" y="48">RED_TIME elapsed</text>
+        <text class="cond" x="383" y="232">YELLOW_TIME elapsed</text>
+        <text class="cond" x="666" y="132">GREEN_TIME (+EXT) elapsed</text>
+        <g id="nodeRed" class="node active">
+          <circle cx="150" cy="125" r="58"></circle>
+          <text x="150" y="125">S_RED</text>
+        </g>
+        <g id="nodeGreen" class="node">
+          <circle cx="565" cy="95" r="58"></circle>
+          <text x="565" y="95">S_GREEN</text>
+        </g>
+        <g id="nodeYellow" class="node">
+          <circle cx="565" cy="165" r="58"></circle>
+          <text x="565" y="165">S_YELLOW</text>
+        </g>
+        <text class="cond" x="380" y="128">emergency=1 from any state → S_RED</text>
+      </svg>
+    </section>
+
+    <section class="wave-panel">
+      <div class="wave-header">
+        <h2>Waveform Viewer</h2>
+        <div class="badge">Last 20 sampled clock cycles</div>
+      </div>
+      <canvas id="waveCanvas" width="1100" height="250"></canvas>
+    </section>
+  </main>
+
+  <script>
+    const RED_TIME = 4;
+    const GREEN_TIME = 4;
+    const YELLOW_TIME = 2;
+    const EXT_TIME = 2;
+    const S_RED = "RED";
+    const S_GREEN = "GREEN";
+    const S_YELLOW = "YELLOW";
+
+    const els = {
+      redLamp: document.getElementById("redLamp"),
+      yellowLamp: document.getElementById("yellowLamp"),
+      greenLamp: document.getElementById("greenLamp"),
+      stateName: document.getElementById("stateName"),
+      timerText: document.getElementById("timerText"),
+      runBtn: document.getElementById("runBtn"),
+      stepBtn: document.getElementById("stepBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      emergencyBtn: document.getElementById("emergencyBtn"),
+      pedBtn: document.getElementById("pedBtn"),
+      speedSlider: document.getElementById("speedSlider"),
+      panelState: document.getElementById("panelState"),
+      panelCycle: document.getElementById("panelCycle"),
+      panelTimer: document.getElementById("panelTimer"),
+      panelEmergency: document.getElementById("panelEmergency"),
+      panelPedestrian: document.getElementById("panelPedestrian"),
+      nodeRed: document.getElementById("nodeRed"),
+      nodeGreen: document.getElementById("nodeGreen"),
+      nodeYellow: document.getElementById("nodeYellow"),
+      waveCanvas: document.getElementById("waveCanvas")
+    };
+
+    let fsm = {};
+    let running = false;
+    let intervalId = null;
+    let history = [];
+
+    function resetModel() {
+      fsm = {
+        state: S_RED,
+        timer: 0,
+        cycle: 0,
+        emergency: false,
+        pedestrianPulse: false,
+        pedExtended: false
+      };
+      history = [];
+      recordSample();
+      render();
+    }
+
+    function currentLimit() {
+      if (fsm.state === S_RED) return RED_TIME;
+      if (fsm.state === S_YELLOW) return YELLOW_TIME;
+      return GREEN_TIME + (fsm.pedExtended || fsm.pedestrianPulse ? EXT_TIME : 0);
+    }
+
+    function outputsForState() {
+      return {
+        red: fsm.state === S_RED ? 1 : 0,
+        yellow: fsm.state === S_YELLOW ? 1 : 0,
+        green: fsm.state === S_GREEN ? 1 : 0
+      };
+    }
+
+    function stepClock() {
+      const sampledPedestrian = fsm.pedestrianPulse;
+
+      if (fsm.emergency) {
+        fsm.state = S_RED;
+        fsm.timer = 0;
+        fsm.pedExtended = false;
+      } else if (fsm.state === S_RED) {
+        fsm.pedExtended = false;
+        if (fsm.timer === RED_TIME - 1) {
+          fsm.state = S_GREEN;
+          fsm.timer = 0;
+        } else {
+          fsm.timer += 1;
+        }
+      } else if (fsm.state === S_GREEN) {
+        if (sampledPedestrian) {
+          fsm.pedExtended = true;
+        }
+        const limit = GREEN_TIME + (fsm.pedExtended || sampledPedestrian ? EXT_TIME : 0);
+        if (fsm.timer === limit - 1) {
+          fsm.state = S_YELLOW;
+          fsm.timer = 0;
+          fsm.pedExtended = false;
+        } else {
+          fsm.timer += 1;
+        }
+      } else {
+        fsm.pedExtended = false;
+        if (fsm.timer === YELLOW_TIME - 1) {
+          fsm.state = S_RED;
+          fsm.timer = 0;
+        } else {
+          fsm.timer += 1;
+        }
+      }
+
+      fsm.cycle += 1;
+      fsm.pedestrianPulse = false;
+      recordSample();
+      render();
+    }
+
+    function recordSample() {
+      const out = outputsForState();
+      history.push({
+        cycle: fsm.cycle,
+        clk: fsm.cycle % 2,
+        red: out.red,
+        yellow: out.yellow,
+        green: out.green,
+        emergency: fsm.emergency ? 1 : 0,
+        pedestrian: fsm.pedestrianPulse || fsm.pedExtended ? 1 : 0
+      });
+      if (history.length > 20) history.shift();
+    }
+
+    function remainingCycles() {
+      return currentLimit() - fsm.timer;
+    }
+
+    function render() {
+      const out = outputsForState();
+      els.redLamp.classList.toggle("active", out.red === 1);
+      els.yellowLamp.classList.toggle("active", out.yellow === 1);
+      els.greenLamp.classList.toggle("active", out.green === 1);
+
+      els.stateName.textContent = fsm.state;
+      els.timerText.textContent = `${remainingCycles()} cycles remaining`;
+      els.panelState.textContent = fsm.state;
+      els.panelCycle.textContent = String(fsm.cycle);
+      els.panelTimer.textContent = `${remainingCycles()} remaining`;
+      els.panelEmergency.textContent = fsm.emergency ? "ON" : "OFF";
+      els.panelPedestrian.textContent = fsm.pedestrianPulse || fsm.pedExtended ? "Requested" : "Not Requested";
+
+      els.emergencyBtn.classList.toggle("active", fsm.emergency);
+      els.pedBtn.classList.toggle("active", fsm.pedestrianPulse || fsm.pedExtended);
+      els.runBtn.textContent = running ? "Pause" : "Start";
+
+      els.nodeRed.classList.toggle("active", fsm.state === S_RED);
+      els.nodeGreen.classList.toggle("active", fsm.state === S_GREEN);
+      els.nodeYellow.classList.toggle("active", fsm.state === S_YELLOW);
+
+      drawWaveform();
+    }
+
+    function drawWaveform() {
+      const canvas = els.waveCanvas;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      const rows = ["clk", "red", "yellow", "green", "emergency", "pedestrian"];
+      const left = 98;
+      const top = 18;
+      const rowH = 34;
+      const usableW = w - left - 24;
+      const colW = usableW / 20;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#0b1020";
+      ctx.fillRect(0, 0, w, h);
+      ctx.font = "13px system-ui, sans-serif";
+      ctx.lineWidth = 2;
+
+      rows.forEach((row, r) => {
+        const y = top + r * rowH;
+        ctx.fillStyle = "#9aa7bd";
+        ctx.fillText(row, 12, y + 18);
+        ctx.strokeStyle = "#263047";
+        ctx.beginPath();
+        ctx.moveTo(left, y + rowH - 4);
+        ctx.lineTo(w - 12, y + rowH - 4);
+        ctx.stroke();
+
+        for (let c = 0; c < 20; c += 1) {
+          ctx.strokeStyle = c % 5 === 0 ? "#303a54" : "#1e263a";
+          ctx.beginPath();
+          ctx.moveTo(left + c * colW, top - 8);
+          ctx.lineTo(left + c * colW, h - 16);
+          ctx.stroke();
+        }
+
+        const padded = Array(Math.max(0, 20 - history.length)).fill(null).concat(history);
+        ctx.strokeStyle = row === "red" ? "#ff4d5a" :
+                          row === "yellow" ? "#ffd166" :
+                          row === "green" ? "#42d392" : "#69a7ff";
+        ctx.beginPath();
+        padded.forEach((sample, idx) => {
+          const value = sample ? sample[row] : 0;
+          const x = left + idx * colW;
+          const yVal = value ? y + 7 : y + 25;
+          if (idx === 0) ctx.moveTo(x, yVal);
+          else ctx.lineTo(x, yVal);
+          ctx.lineTo(x + colW, yVal);
+        });
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = "#6f7b94";
+      ctx.font = "11px system-ui, sans-serif";
+      history.forEach((sample, idx) => {
+        const offset = 20 - history.length;
+        const x = left + (idx + offset) * colW + 2;
+        ctx.fillText(sample.cycle, x, h - 4);
+      });
+    }
+
+    function restartTimer() {
+      if (intervalId) clearInterval(intervalId);
+      if (!running) return;
+      const speeds = [1100, 650, 260];
+      intervalId = setInterval(stepClock, speeds[Number(els.speedSlider.value)]);
+    }
+
+    els.runBtn.addEventListener("click", () => {
+      running = !running;
+      restartTimer();
+      render();
+    });
+
+    els.stepBtn.addEventListener("click", () => {
+      stepClock();
+    });
+
+    els.resetBtn.addEventListener("click", () => {
+      resetModel();
+    });
+
+    els.emergencyBtn.addEventListener("click", () => {
+      fsm.emergency = !fsm.emergency;
+      render();
+    });
+
+    els.pedBtn.addEventListener("click", () => {
+      fsm.pedestrianPulse = true;
+      render();
+    });
+
+    els.speedSlider.addEventListener("input", restartTimer);
+
+    resetModel();
+  </script>
+</body>
+</html>
